@@ -13,7 +13,8 @@
 // while FIR still has the Fortran types, the enzyme-fir-type-annotations pass
 // (-enzyme-fir-type-annotations=false turns it off), whose types LLVM
 // Enzyme's type analysis reads where Enzyme runs on LLVM IR (e.g. in the
-// link).
+// link). With a flang that has plugin directives, it also claims the
+// !DIR$ ENZYME directives (FlangEnzymeDirectives.cpp).
 //
 // Only the Enzyme code is carried here; MLIR, FIR and flang symbols resolve
 // from the host at load time.
@@ -21,6 +22,9 @@
 //===----------------------------------------------------------------------===//
 
 #include "Flang/FIRTypeAnnotations.h"
+#ifdef ENZYME_FLANG_PLUGIN_DIRECTIVES
+#include "Flang/FortranDirectives.h"
+#endif
 
 #include "flang/Optimizer/Passes/Pipelines.h"
 #include "flang/Tools/CrossToolHelpers.h"
@@ -39,6 +43,9 @@ llvm::cl::opt<bool> typeAnnotations(
 
 struct EnzymeFlangPipelineRegistration {
   EnzymeFlangPipelineRegistration() {
+#ifdef ENZYME_FLANG_PLUGIN_DIRECTIVES
+    mlir::enzyme::registerFlangEnzymeDirectives();
+#endif
     fir::registerPassPipelineConfigCallback(
         [](MLIRToLLVMPassPipelineConfig &config) {
           config.registerFIROptLastEPCallbacks(
